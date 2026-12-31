@@ -1,0 +1,6 @@
+method	budget_hardware	lower_bound	upper_bound	gap	verification_grade	notes
+Raw HiGHS 1.16.1 (4 threads, this work)	1800s nominal (1889.8s presolve), 4t Apple M4 Max	-inf	inf	inf	Numerical MIP baseline (data/highs_baseline.log)	Time limit reached in presolve at 1889.8s (0 nodes, 0 LP iters, 380625 duplicate rows removed); SCIP not installed
+COPT (Huang et al. 2026)	10 hours (published)	239.0446	1398.0157	82.90%	Published MIP solver	Dual bound 239.044636 in arXiv:2611.38194 Table 6; 36000s, 136667 nodes, and primal 1398.01569 in LLM4MIP result.json (copt_source_line)
+LLM4MIP (Huang et al. 2026)	568.3s / 700k nodes; 5M-set memory guard	none	1398.0156859	open	Published search (no global LB)	Reconstructed clustering formulation from public incumbent 1398.0156859; >5M enumerated 7-sets (columns) hit memory guard
+Component cut (d < 1200)	<0.1s CPU	1273.9745379	1398.0156859	8.87%	Exact rational (Q)	Natural 48/127 component split (12739745379/10000000)
+This work (Mod-7 + Lean 4.36.0)	about 4s on Apple M4 Max (C++) / 4-pass 3-kernel Lean 4	1398.0156859	1398.0156859	0.00%	Exact-Q (C++/GMP + Python) + 4-pass 3-kernel Lean 4	Exact OPT = 13980156859/10000000 under exact integrality; weights 37.789175051 to 3345.363570100; Sol 1 zero violation across 761450 rows

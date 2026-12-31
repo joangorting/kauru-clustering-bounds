@@ -1,0 +1,294 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{array}
+\emergencystretch=1.5em
+\def\UrlBreaks{\do\/\do\_\do\-}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Machine-Verified Exact Global Optimality of MIPLIB 2017 Open Collection Instance neos-3634244-kauru},
+  pdfauthor={Anders Houlberg}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Machine-Verified Exact Global Optimality of MIPLIB~2017 Open Collection Instance \texttt{neos-3634244-kauru}}
+\author{Anders Houlberg\thanks{ORCID: \href{https://orcid.org/0009-0001-5943-3957}{0009-0001-5943-3957}. Ainders Math Lab, Copenhagen, Denmark. Release repository: \url{https://github.com/joangorting/kauru-clustering-bounds}; landing page: \url{https://www.ainders.dk/en/experiments/math-lab/kauru-clustering-bounds}.}}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+To our knowledge, we present the first machine-checked Lean~4.36.0 and independent exact-rational optimality proof made publicly available upon release for the MIPLIB~2017 open collection instance \texttt{neos-3634244-kauru}, establishing
+\[
+\mathrm{OPT}(\texttt{neos-3634244-kauru}) = \frac{13980156859}{10000000} = 1398.0156859
+\]
+under exact integrality and closing the 82.90\% optimality gap remaining after a 10-hour commercial MIP solve (COPT lower bound 239.0446 against upper bound 1398.0157). By parsing all 761,450 constraints of the raw MPS file in exact rational arithmetic, we certify that the instance is an equitable minimax 25-partition problem on 175 vertices with exact cluster size 7 and pair weights ranging from 37.789175051 to 3345.363570100. Below threshold 1200, the weight graph separates into components $A$ ($|A| = 48 \equiv 6 \pmod 7$) and $B$ ($|B| = 127$). Of all $48 \times 127 =$ 6,096 cross-component pairs, only 24 lie strictly below $T = 13980156859/10000000$, forming crossing edges on $6 + 8 = 14$ active vertices. Exhaustive clique enumeration proves that exactly three crossing 7-cliques exist strictly below $T$, with $A$-intersections of sizes 2, 3, and 5, and all three contain vertex 60. Disjointness therefore restricts the number of $A$-vertices in crossing clusters to $\{0, 2, 3, 5\}$, contradicting $48 \equiv 6 \pmod 7$. Official MIPLIB Solution~1 attains $T$ with zero violation across all 761,450 rows. Extending the cut analysis above $T$, we further prove a sharp forced-cluster theorem: every feasible partition with objective strictly below $U = 14263081154/10000000 = 1426.3081154$ ($+2.023756\%$ above $T$) must contain $K = \{11, 18, 56, 60, 61, 62, 63\}$ as a cluster, and swapping vertices 11 and 54 in Official Solution~1 attains $U$ with zero violation across all 761,450 rows (uniquely at $\{18, 54\}$). As an immediate corollary, varying $d_{11,18}$ to any $d \ge 1392.5761687$ yields the exact closed-form parametric optimum $\mathrm{OPT}(d) = \min(d, U)$. We also prove that $T(1 - 2e) - h$ is the exact global optimum under an explicit $(e, h)$ absolute-slack relaxation whenever $175e + h < 1$, yielding 1398.0128888686282 at $e = h = 10^{-6}$. All four main theorems are formalized for the complete 175-vertex, 25-cluster, 380,625-pair-row binary MILP and all 15,225 exact weights in pure Lean~4.36.0 (verified across 4 passes and 3 independent kernel implementations with axioms contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$), paired with two independent solver-free exact-$\mathbb{Q}$ raw-MPS verifiers (C++20/GMP and pure Python) auditing Official Solutions~1 and 2 (1398.014670518538) and the $11 \leftrightarrow 54$ sharpness witness.
+\end{abstract}
+
+\section{Introduction and Claim Boundary}
+
+The instance \texttt{neos-3634244-kauru} has remained listed as an open problem in MIPLIB~2017~\cite{gleixner2021miplib} since its submission. Despite a compact set of 4,375 binary variables and one continuous objective variable, its 761,250 pairwise big-$M$ diameter inequalities yield an LP relaxation that collapses well below the integral optimum. After 10 hours of computation (36,000\,s, 136,667 nodes, and primal bound 1398.01569 in LLM4MIP's \texttt{result.json}~\cite{llm4mip2026kauru}, rounded to 1398.0157), COPT reaches a dual bound of only 239.0446 (239.044636 in~\cite{huang2026llm4mip}, Table~6), leaving an 82.90\% gap~\cite{huang2026llm4mip,llm4mip2026kauru}. Recent LLM-assisted MILP analysis~\cite{huang2026llm4mip,llm4mip2026kauru} recovered the equitable minimax clustering structure of \texttt{neos-3634244-kauru} and reconstructed an exact zero-violation partition at 1398.0156859 from the public incumbent, but its explicit lower-threshold searches (700,000 graph-coloring nodes in 568.3\,s and enumerating more than five million independent seven-sets---columns of an exact-cover formulation---before encountering a memory guard~\cite{llm4mip2026kauru}) produced no global lower bound. Complementary automated modeling work~\cite{dekker2026agenticglobalizer} also studied constraint recovery on \texttt{neos-3634244-kauru} without closing its optimality gap.
+
+\paragraph{Prior tracker status and BermudaScope~v38.}
+Checks conducted on December 31, 2026 across MIPLIB~2017 (\texttt{miplib.zib.de}), LLM4MIP~\cite{huang2026llm4mip,llm4mip2026kauru}, BermudaScope~v38~\cite{bermudascope2026v38}, the \texttt{Luoxiaogan/filtration} open-challenge tracker, arXiv, GitHub, Zenodo, aiXiv, and the Palomar Registry show an important distinction. Although MIPLIB~2017 and BermudaScope's versioned CSV \texttt{results(v38).csv} (line 103, objective 1398.0128888686282) still mark \texttt{neos-3634244-kauru} as \texttt{open}---where BermudaScope's documentation notes that the CSV status tracks the listed tolerance-passing solution---BermudaScope's v38 web details page~\cite{bermudascope2026v38} records ``Model optimum verified'', ``Verified upper and lower bounds 1398.0156859'', and ``Proof first recorded Nov 25, 2026'' (stating that ``the exact optimum applies to the original model''), without a publicly released proof artifact.
+
+\paragraph{Honest claim boundary.}
+To avoid any overstatement, we state both what is proved and what is not claimed:
+\begin{itemize}
+  \item \textbf{Claimed:} To our knowledge, the first machine-checked Lean~4.36.0 and independent exact-rational optimality proof for \texttt{neos-3634244-kauru} made publicly available upon release, establishing $\mathrm{OPT} = 13980156859/10000000 = 1398.0156859$ under exact integrality and exact constraint satisfaction.
+  \item \textbf{Not claimed:} We do \emph{not} claim priority over BermudaScope~v38's unarchived proof record~\cite{bermudascope2026v38}, we do \emph{not} claim a new primal incumbent (Official MIPLIB Solution~1 from 2018 already achieves exact 1398.0156859), we do \emph{not} claim optimality under nonzero feasibility or integrality tolerances (whether MIPLIB's activity-scaled linear feasibility check or an absolute $10^{-6}$ relaxation; Section~\ref{sec:tolerances}), and we do \emph{not} present the mod-7 obstruction as a general clustering algorithm---it succeeds specifically because \texttt{neos-3634244-kauru} exhibits a natural 48/127 component gap.
+  \item \textbf{Formalization boundary:} Our Lean~4.36.0 proof (\texttt{Kauru.kauru\_exact\_optimality}) certifies exact optimality of the complete formalized 175-vertex, 25-cluster binary MILP using all 15,225 exact $10^{-9}$-scaled integer weights baked into \path{lean/KauruData.lean}, together with the certified 48/127 partition \texttt{inCompATree}, all 6,096 cross-component weight comparisons, 3,432-subset active-boundary exhaustion, and Official Solution~1 feasibility. Auxiliary discovery and diagnostic properties (that $A$ and $B$ arise as connected components at threshold 1200, the explicit 3-clique vertex lists, the count of 6,071 cross-pairs strictly above $T$, and the link from raw compressed \texttt{.mps.gz} and \texttt{.sol1.gz} bytes to exact \texttt{WTree} binary-search lookup evaluation of \path{lean/KauruData.lean}) are verified externally by two independent solver-free exact-$\mathbb{Q}$ parsers (C++20/GMP and pure Python), rather than formalizing gzip decompression and MPS parsing inside Lean.
+\end{itemize}
+
+\section{Exact Raw-MPS Reduction}
+\label{sec:reduction}
+
+We authenticate the unmodified official MIPLIB~2017 files via single-read SHA-256 verification before decompression:
+\begin{itemize}
+  \item \texttt{neos-3634244-kauru.mps.gz}: \texttt{e805d533...c03ad87f} (114,099,550 uncompressed bytes, 3,819,785 lines).
+  \item \texttt{neos-3634244-kauru.sol1.gz}: \texttt{8131b40e...5ff85589} (Official Solution~1).
+  \item \texttt{neos-3634244-kauru.sol2.gz}: \texttt{e161345e...0b2938a4} (Official Solution~2).
+\end{itemize}
+Both independent parsers (\path{verify/verify_gmp.cpp} and \path{verify/verify_py.py}) enforce an identical strict LF-only printable-ASCII MPS and solution grammar (with numeric token length $\le 256$, exponent magnitudes $< 10^{5}$, and strict 2-token \texttt{=obj=} checks) rejecting \texttt{OBJSENSE}, \texttt{RANGES}, \texttt{QUADOBJ}, objective RHS constants, duplicate rows/columns/coefficients, non-contiguous columns, malformed \texttt{INTORG}/\texttt{INTEND} markers, and trailing gzip bytes. Deriving all structure purely from row incidence (without assuming variable-name conventions), both verifiers certify in exact $\mathbb{Q}$ that the 761,451 rows and 4,376 columns decompose with zero unclassified entries into:
+\begin{enumerate}
+  \item \textbf{Objective (1 \texttt{N} row):} minimize $1 \cdot t$, where $t = \texttt{C0001}$ is the sole continuous variable, subject to default lower bound $t \ge 0$ and no upper bound.
+  \item \textbf{Binary variables (4,375 integer columns):} every variable in $\{\texttt{C0002},\dots,\texttt{C4376}\}$ lies inside an \texttt{INTORG}/\texttt{INTEND} block with \texttt{UP} bound 1 and default lower bound 0, giving $x_{v,c} \in \{0, 1\}$.
+  \item \textbf{Assignment equalities (175 \texttt{E} rows):} $\sum_{c=0}^{24} x_{v,c} = 1$ for every vertex $v \in V = \{0,\dots,174\}$, partitioning the 4,375 binaries into 175 disjoint 25-element groups.
+  \item \textbf{Capacity inequalities (25 \texttt{L} rows without \texttt{C0001}):} $\sum_{v=0}^{174} x_{v,c} \le 7$ for every cluster $c \in \{0,\dots,24\}$, partitioning the 4,375 binaries into 25 disjoint 175-element groups in exact bijection with $V \times \{0,\dots,24\}$. Since $\sum_c \sum_v x_{v,c} = 175 = 25 \times 7$, every feasible binary solution satisfies $\sum_v x_{v,c} = 7$ identically for all $c$.
+  \item \textbf{Pairwise diameter inequalities (761,250 \texttt{L} rows with \texttt{C0001}):} every remaining row has exact form
+  \begin{equation}
+  \label{eq:pair}
+  d_{uv}(x_{u,c} + x_{v,c}) - t \le d_{uv},
+  \end{equation}
+  with $u \neq v$, $d_{uv} = d_{vu} > 0$ independent of $c$, and exact multiplicity 2 per unordered pair $\{u,v\}$ and cluster $c$ ($2 \times 25 \times \binom{175}{2} = 761,250$). Whenever $x_{u,c} = x_{v,c} = 1$, \eqref{eq:pair} forces $t \ge d_{uv}$; when $x_{u,c} + x_{v,c} \le 1$, \eqref{eq:pair} holds automatically for all $t \ge 0$. All 15,225 weights $d_{uv}$ are exact positive integer multiples of $10^{-9}$, ranging from $37.789175051$ ($37789175051/10^{9}$, attained at pair $\{157, 170\}$) to $3345.363570100$ ($33453635701/10^{7}$, attained at pair $\{79, 116\}$).
+\end{enumerate}
+
+\begin{remark}[Non-planarity of the exact weight matrix]
+Although numerical multidimensional scaling of $D$ exhibits two dominant eigenvalues suggesting approximate planar coordinates, exact integer Cayley-Menger determinants evaluated deterministically by \path{scripts/check_cayley_menger.py} (run during \path{./verify_all.sh}) yield on quadruple $(0,1,2,3)$ the nonzero exact value
+\[
+-\frac{17868700127974024092257132684190099136473074398430515200}{10^{54}} \neq 0,
+\]
+which alone excludes exact planar Euclidean realization, and are nonzero across all 40 vertex quadruples sampled with deterministic seed 3634244 (17 positive, 23 negative, 0 zero). Thus $D$ is planar at most up to decimal rounding. Our proof makes no geometric or metric-space assumptions whatsoever (compare unconstrained minimax diameter clustering~\cite{aloise2018minimax}), relying purely on exact rational comparisons of the parsed weights.
+\end{remark}
+
+\section{The Mod-7 Crossing-Clique Obstruction}
+\label{sec:proof}
+
+Let $T = 13980156859 / 10000000 = 1398.0156859$.
+
+\begin{lemma}[Component split and active boundary]
+\label{lem:split}
+The graph $(V, \{\{u,v\} : d_{uv} < 1200\})$ has exactly two connected components: $A$ of size $|A| = 48$ and $B$ of size $|B| = 127$. Among all $48 \times 127 =$ 6,096 cross-component pairs $(a,b) \in A \times B$:
+\begin{itemize}
+  \item exactly 24 pairs satisfy $d_{ab} < T$, with weights in $[1273.9745379,\, 1394.9549307]$;
+  \item exactly 1 pair satisfies $d_{ab} = T$, namely $\{11, 18\}$ with $d_{11,18} = T$;
+  \item the remaining 6,071 pairs satisfy $d_{ab} > T$.
+\end{itemize}
+The 24 crossing edges strictly below $T$ are supported on just 6 active vertices in $A$, $A_{\mathrm{act}} = \{11, 56, 60, 61, 62, 63\}$, and 8 active vertices in $B$, $B_{\mathrm{act}} = \{16, 18, 20, 24, 36, 37, 40, 42\}$.
+\end{lemma}
+
+\begin{lemma}[Crossing 7-clique classification]
+\label{lem:cliques}
+In the threshold graph $G_{<T} = (V, \{\{u,v\} : d_{uv} < T\})$, every 7-clique intersecting both $A$ and $B$ is contained in $A_{\mathrm{act}} \cup B_{\mathrm{act}}$, and there are exactly three such crossing 7-cliques:
+\begin{align*}
+  K_1 &= \{56, 60, 61, 62, 63\} \cup \{18, 20\} &&\bigl(|K_1 \cap A| = 5\bigr), \\
+  K_2 &= \{60, 61, 63\} \cup \{18, 20, 36, 37\} &&\bigl(|K_2 \cap A| = 3\bigr), \\
+  K_3 &= \{60, 63\} \cup \{16, 18, 20, 36, 37\} &&\bigl(|K_3 \cap A| = 2\bigr).
+\end{align*}
+In particular, vertex $60 \in K_1 \cap K_2 \cap K_3$.
+\end{lemma}
+
+\begin{proof}
+Suppose $K \subseteq V$ is a crossing 7-clique in $G_{<T}$, with $a \in K \cap A$ and $b \in K \cap B$. Every $v \in K \cap A$ satisfies $d_{vb} < T$, so $v \in A_{\mathrm{act}}$ by Lemma~\ref{lem:split}; symmetrically every $w \in K \cap B$ satisfies $d_{aw} < T$, so $w \in B_{\mathrm{act}}$. Thus $K \subseteq A_{\mathrm{act}} \cup B_{\mathrm{act}}$. Exhaustive inspection of all $\binom{14}{7} =$ 3,432 7-subsets of $A_{\mathrm{act}} \cup B_{\mathrm{act}}$---independently corroborated by full 175-vertex clique growth from every crossing edge---yields precisely $\{K_1, K_2, K_3\}$.
+\end{proof}
+
+\begin{theorem}[Exact global optimality of \texttt{neos-3634244-kauru}]
+\label{thm:opt}
+Under exact integrality, $\mathrm{OPT}(\texttt{neos-3634244-kauru}) = 13980156859 / 10000000 = 1398.0156859$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that a feasible binary assignment $x$ achieves $t < T$. By Section~\ref{sec:reduction}, the 25 clusters $C_0,\dots,C_{24}$ partition $V$ into 7-cliques of $G_{<T}$. Every crossing cluster must belong to $\{K_1, K_2, K_3\}$ by Lemma~\ref{lem:cliques}. Because all three cliques contain vertex 60 and clusters are pairwise disjoint, at most one cluster $C_c$ can cross between $A$ and $B$. Every non-crossing cluster satisfies $|C_c \cap A| \in \{0, 7\}$, hence $|C_c \cap A| \equiv 0 \pmod 7$. Summing over all 25 clusters yields
+\[
+48 = |A| = \sum_{c=0}^{24} |C_c \cap A| \equiv
+\begin{cases}
+0 \pmod 7 & \text{(no crossing cluster),} \\
+|K_i \cap A| \in \{2, 3, 5\} \pmod 7 & \text{(crossing cluster } K_i\text{).}
+\end{cases}
+\]
+Since $48 \equiv 6 \pmod 7$ and $6 \notin \{0, 2, 3, 5\}$, no feasible binary solution has $t < T$. Conversely, Official MIPLIB Solution~1 specifies an explicit 25-cluster partition in which cluster 10 is $\{11, 18, 56, 60, 61, 62, 63\}$ (with $|C_{10} \cap A| = 6$, enabled by the boundary edge $\{11,18\}$ of weight $T$) and achieves $t = T$ with exact zero violation across all 761,450 constraints.
+\end{proof}
+
+\subsection*{Sharp Forced Crossing-Cluster and Parametric Sensitivity Theorems}
+
+The same mod-7 cut-parity mechanism extends strictly above $T$ to isolate the exact structural stability of cluster $K = \{11, 18, 56, 60, 61, 62, 63\}$ and the sensitivity of the optimum to the critical pair weight $d_{11,18}$. Let
+\[
+U = \frac{14263081154}{10000000} = \frac{7131540577}{5000000} = 1426.3081154,
+\]
+which equals $d_{18,54}$ and exceeds $T$ by $U - T = 56584859/2000000 = 28.2924295$ ($+2.023756\%$).
+
+\begin{theorem}[Sharp forced crossing-cluster theorem]
+\label{thm:forced}
+Let $K = \{11, 18, 56, 60, 61, 62, 63\}$. Every feasible binary partition of \texttt{neos-3634244-kauru} with objective strictly below $U = 14263081154/10000000 = 1426.3081154$ must contain $K$ as one of its 25 clusters (in particular, vertices 11 and 18 must be co-clustered). Equivalently,
+\[
+\mathrm{OPT}(K\text{ forbidden}) = \mathrm{OPT}(11, 18\text{ separated}) = U = 1426.3081154.
+\]
+Moreover, the threshold $U$ is exact: swapping vertices 11 and 54 between clusters 10 and 7 of Official Solution~1 yields a strictly feasible binary partition separating 11 and 18 (and forbidding $K$) with objective exactly $U$, attained uniquely at pair $\{18, 54\}$ in cluster 10, with zero integrality violation and zero row violation across all 761,450 raw MPS constraints.
+\end{theorem}
+
+\begin{proof}
+Across all 6,096 cross-component pairs $(a,b) \in A \times B$, exactly 30 satisfy $d_{ab} < U$ and exactly 1 satisfies $d_{ab} = U$ (namely $\{18, 54\}$). Crucially, the $A$-endpoints of all 30 crossing edges strictly below $U$ remain the exact same 6-element set $A_{\mathrm{act}} = \{11, 56, 60, 61, 62, 63\}$ (with $|A_{\mathrm{act}}| = 6$), while the $B$-neighbors below $U$ of vertices 62 and 11 are $N_B^{<U}(62) = \{18, 20\}$ (size 2) and $N_B^{<U}(11) = \{18, 24, 36, 37, 40, 42\}$ (size 6).
+
+Let $C_0,\dots,C_{24}$ be any feasible partition with $t < U$. Since $|A| = 48 \equiv 6 \pmod 7$ and every non-crossing cluster satisfies $|C_c \cap A| \in \{0, 7\}$, the union of all crossing clusters must contain at least 6 vertices of $A$. Because every crossing vertex of $A$ lies in $A_{\mathrm{act}}$ and $|A_{\mathrm{act}}| = 6$, all 6 vertices of $A_{\mathrm{act}}$ must belong to crossing clusters. Consider the crossing cluster $C(62)$ containing vertex 62. Since $C(62) \cap B \subseteq N_B^{<U}(62) = \{18, 20\}$:
+\begin{itemize}
+  \item If $18 \notin C(62)$, then $|C(62) \cap B| \le 1$, so $|C(62) \cap A| \ge 6$. Because $C(62) \cap A \subseteq A_{\mathrm{act}}$ and $|A_{\mathrm{act}}| = 6$, we get $C(62) \cap A = A_{\mathrm{act}}$ (hence $11 \in C(62)$) and $C(62) \cap B = \{20\}$, contradicting $20 \notin N_B^{<U}(11)$.
+  \item Hence $18 \in C(62)$. If $11 \notin C(62)$, then $C(62) \cap A \subseteq A_{\mathrm{act}} \setminus \{11\}$ forces $|C(62) \cap A| \le 5$, while $|C(62) \cap B| \le 2$ forces $|C(62) \cap A| = 5$, so $C(62) \cap A = A_{\mathrm{act}} \setminus \{11\}$. Therefore vertex 11 is the sole $A$-vertex in its crossing cluster $C(11)$ ($|C(11) \cap A| = 1$, $|C(11) \cap B| = 6$). Because $C(11)$ is disjoint from $C(62) \ni 18$, we obtain $C(11) \cap B \subseteq N_B^{<U}(11) \setminus \{18\} = \{24, 36, 37, 40, 42\}$, a set of size $5 < 6$, contradiction.
+  \item Therefore both $11, 18 \in C(62)$. Since $20 \notin N_B^{<U}(11)$, we cannot have $20 \in C(62)$, so $C(62) \cap B = \{18\}$ and $|C(62) \cap A| = 6$, forcing $C(62) \cap A = A_{\mathrm{act}}$ and thus $C(62) = A_{\mathrm{act}} \cup \{18\} = K$.
+\end{itemize}
+Conversely, swapping vertices 11 and 54 in Official Solution~1 alters only cluster 7 ($\{11, 15, 46, 47,\allowbreak 59, 67, 77\}$) and cluster 10 ($\{18, 54, 56,\allowbreak 60, 61, 62, 63\}$), separating 11 and 18 and attaining exact maximum within-cluster weight $d_{18,54} = U$ with 2 tight pair rows and zero violation across all 761,450 constraints.
+\end{proof}
+
+\begin{corollary}[Exact parametric optimization in $d_{11,18}$]
+\label{cor:param}
+Consider the one-parameter family of instances obtained from \texttt{neos-3634244-kauru} by replacing only the critical pair weight $d_{11,18}$ with a rational parameter $d \in \mathbb{Q}$ while holding all other 15,224 pair weights fixed. Let $S_2 = 13925761687/10000000 = 1392.5761687$ be the exact second-largest within-cluster pair weight of Official Solution~1 (attained at $\{1, 146\}$ in cluster 15). Then for every $d \ge S_2$,
+\[
+\mathrm{OPT}(d) = \min\!\left(d,\ U\right) = \min\!\left(d,\ \frac{14263081154}{10000000}\right),
+\]
+attained by Official Solution~1 for $S_2 \le d \le U$ and by the $11 \leftrightarrow 54$ swapped partition for $d \ge U$.
+\end{corollary}
+
+\begin{proof}
+In the lower-bound proof of Theorem~\ref{thm:forced}, the weight $d_{11,18}$ is never compared against $U$ (only pairs $(11, b)$ with $b \in B \setminus \{18\}$, pairs $(62, b)$, and non-active cross pairs $(a, b)$ with $a \notin A_{\mathrm{act}}$ are checked). Hence for any $d \in \mathbb{Q}$, every feasible partition of the $d$-parameterized instance with objective $t < U$ must contain $K \ni \{11, 18\}$ as a cluster, forcing $t \ge d$, so $t \ge \min(d, U)$. Conversely, every within-cluster pair of Official Solution~1 other than $\{11, 18\}$ has weight at most $S_2 = d_{1,146}$, so Official Solution~1 is feasible at objective $d$ whenever $d \ge S_2$; and the $11 \leftrightarrow 54$ swapped partition separates 11 and 18, so it remains feasible at objective $U$ for every $d$.
+\end{proof}
+
+\section{Official Solutions, Tolerances, and Solver Baselines}
+\label{sec:tolerances}
+
+Table~\ref{tab:solutions} summarizes our exact-$\mathbb{Q}$ audit of Official MIPLIB Solutions~1 and 2 alongside the explicit absolute-slack expression matching BermudaScope~v38. For Official Solution~1, exact primal feasibility holds for the decision variables ($\texttt{C0001} = 1398.0156859$, with $0$ integrality violation and $0$ row violation across all 761,450 constraints); however, the redundant \texttt{=obj=} header annotation in \path{neos-3634244-kauru.sol1.gz} records \texttt{1398.015685900000107722008} (an offset of $1.07722008 \times 10^{-13}$ from \texttt{C0001}), so running MIPLIB's \texttt{solchecker} at \texttt{0 0} tolerances passes integrality and constraints while flagging only the objective annotation (whereas correcting the annotation passes all three checks). Both archive verifiers evaluate the mathematical objective directly from \texttt{C0001} while validating \texttt{=obj=} syntax. In Official Solution~2 (objective 1398.014670518538), six binary variables are fractional by up to $7.263 \times 10^{-7}$ (e.g., $\texttt{C0286} \approx 0.9999992737$, $\texttt{C1080} \approx 0.9999992745$), and maximum absolute row violation is $3.333 \times 10^{-9}$. Rounding Solution~2 to $\{0,1\}$ produces a valid 25-cluster partition whose exact maximum diameter is again $T = 1398.0156859$.
+
+\paragraph{MIPLIB~2017 checker versus absolute-$10^{-6}$ slack.}
+The official MIPLIB~2017 solution checker~\cite{gleixner2021miplib} tests linear constraint residuals on an \emph{activity-scaled} basis rather than a uniform absolute tolerance (Gleixner et al.~\cite{gleixner2021miplib} specify linear tolerance $10^{-5}$ and absolute integrality tolerance $10^{-4}$; in \texttt{miplib2017-testscript}~v1.0.4, \texttt{solchecker} defaults to $10^{-5}$ in \path{checker/src/main.cpp} while \path{scripts/run.sh} supplies $10^{-4}$, and linear residuals remain activity-scaled in \path{checker/src/model.cpp} even when invoked with $10^{-6}$). Separately, under an \emph{explicit absolute-slack relaxation} with integrality tolerance $e \ge 0$ and absolute row tolerance $h \ge 0$, every fractional assignment satisfying $175e + h < 1$ rounds cleanly to a valid binary partition, making the exact slack formula globally optimal:
+
+\begin{proposition}[Global optimality under explicit absolute-slack relaxation]
+\label{prop:absslack}
+Let $e, h \in \mathbb{Q}_{\ge 0}$ satisfy $175e + h < 1$. Consider the relaxation of \texttt{neos-3634244-kauru} in which $t \ge 0$, $x_{v,c} \in [0, 1]$ with $\min(x_{v,c}, 1 - x_{v,c}) \le e$, $1 - h \le \sum_c x_{v,c} \le 1 + h$, $\sum_v x_{v,c} \le 7 + h$, and $d_{uv}(x_{u,c} + x_{v,c}) - t \le d_{uv} + h$ for all $u < v$ and $c$. Then the exact global optimum of this relaxation is
+\[
+\mathrm{OPT}_{\mathrm{abs}}(e, h) = T(1 - 2e) - h,
+\]
+attained by the $(1 - e, e)$ convex mixture of Official Solution~1 with its cyclic cluster shift $(c + 1) \bmod 25$. In particular, at $e = h = 10^{-6}$,
+\begin{align*}
+\mathrm{OPT}_{\mathrm{abs}}(10^{-6}, 10^{-6})
+&= \frac{13980156859}{10000000}\bigl(1 - 2\cdot 10^{-6}\bigr) - 10^{-6} \\
+&= \frac{6990064444343141}{5000000000000} = 1398.0128888686282,
+\end{align*}
+matching all 13 decimal digits published for \texttt{neos-3634244-kauru} in BermudaScope~v38's \texttt{results(v38).csv} (line 103)~\cite{bermudascope2026v38}.
+\end{proposition}
+
+\begin{proof}
+Given any feasible $(x, t)$, round $r_{v,c} = 0$ if $x_{v,c} \le e$ and $r_{v,c} = 1$ otherwise (so $x_{v,c} \ge 1 - e$). For each vertex $v$, $|\sum_c r_{v,c} - 1| \le 25e + h \le 175e + h < 1$, forcing $\sum_c r_{v,c} = 1$; for each cluster $c$, $\sum_v r_{v,c} \le 7 + 175e + h < 8$, forcing $\sum_v r_{v,c} \le 7$. Thus $r$ is a valid exact binary partition, so by Theorem~\ref{thm:opt} some co-clustered pair $\{u, v\}$ in a cluster $c$ has $d_{uv} \ge T$. Since $x_{u,c} + x_{v,c} \ge 2 - 2e$ and $1 - 2e > 0$, the relaxed pair inequality yields $t \ge d_{uv}(1 - 2e) - h \ge T(1 - 2e) - h$. Conversely, setting $x_{v,c} = 1 - e$ at $v$'s Solution~1 cluster, $x_{v,c} = e$ at its cyclically shifted cluster, and $0$ elsewhere satisfies every assignment equality and capacity bound exactly (with zero row slack) and every pair inequality at $t = T(1 - 2e) - h$ (noting that each pair co-clustered in the shifted partition is identical to the unshifted partition and hence has weight $\le T$, while any pair sharing one $(1-e)$ and one $e$ entry satisfies $x_{u,c} + x_{v,c} = 1$).
+\end{proof}
+
+Proposition~\ref{prop:absslack} establishes global optimality under explicit absolute $10^{-6}$ tolerances, without claiming that BermudaScope's internal solver used this specific relaxation or cyclic-shift construction.
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\mathbb{Q}$ audit of official MIPLIB solutions and explicit absolute-$10^{-6}$ slack formula.}
+\label{tab:solutions}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Source & Objective (decimal) & Non-bin. & Max int.\ viol. & Max row viol. & Classification \\
+\midrule
+Official Sol 1 & 1398.0156859 & 0 & 0 & 0 & Exact global optimum \\
+Official Sol 2 & 1398.014670518538 & 6 & $7.263\times 10^{-7}$ & $3.333\times 10^{-9}$ & Tolerance artifact \\
+BermudaScope v38 & 1398.0128888686282 & --- & $10^{-6}$ / end & $10^{-6}$ & Abs.\ $10^{-6}$ formula \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:baselines} places our exact closure alongside an author-run raw HiGHS~1.16.1 (\texttt{git hash ae2dc9e}, 4 threads, Apple M4 Max) baseline with a nominal 1,800\,s (30-minute) time limit (\path{scripts/run_highs_baseline.py}, recorded in raw terminal log \path{data/highs_baseline.log} and matching-schema summary receipt \path{data/highs_baseline.json}; SCIP is not installed on the test workstation), as well as published COPT~10\,h and LLM4MIP results~\cite{huang2026llm4mip,llm4mip2026kauru}. In the HiGHS run, presolve removed all 380,625 duplicate pair rows and reached the time limit during presolve at 1,889.8\,s elapsed (1,889.77\,s presolve, 0 branch-and-bound nodes, 0 LP iterations, bounds \texttt{-inf}/\texttt{inf}). Even the trivial component cut $d < 1200$ yields an immediate exact lower bound of $1273.9745379$ ($8.87\%$ gap), and the mod-7 clique obstruction closes the remaining gap to $0.00\%$.
+
+\begin{table}[t]
+\centering
+\caption{Global bound comparison on \texttt{neos-3634244-kauru}.}
+\label{tab:baselines}
+\fontsize{8}{9.6}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+Method & Budget & Lower Bound & Upper Bound & Gap & Verification \\
+\midrule
+Raw HiGHS 1.16.1 (4t) & 1800\,s (1889.8\,s) & \texttt{-inf} & \texttt{inf} & \texttt{inf} & Numerical MIP \\
+COPT~\cite{huang2026llm4mip,llm4mip2026kauru} & 10\,h (published) & 239.0446 & 1398.0157 & 82.90\% & Published MIP \\
+LLM4MIP~\cite{huang2026llm4mip,llm4mip2026kauru} & 568.3\,s / 5M-set memory guard & none & 1398.0156859 & open & Published search \\
+Component cut ($d < 1200$) & $<0.1$\,s CPU & 1273.9745379 & 1398.0156859 & 8.87\% & Exact $\mathbb{Q}$ \\
+\textbf{This work} & \textbf{about 4\,s / Lean 4} & \textbf{1398.0156859} & \textbf{1398.0156859} & \textbf{0.00\%} & \textbf{Exact-$\mathbb{Q}$ + Lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Reproducibility}
+\label{sec:formal}
+
+\paragraph{Full-model Pure Lean 4.36.0 proof.}
+We formalize the entire 175-vertex, 25-cluster binary MILP (\texttt{Kauru.ValidFeasible}), its $d_{11,18}$-parameterized family (\texttt{Kauru.\allowbreak ValidFeasibleParam}), and its $(e, h)$ absolute-slack relaxation (\texttt{Kauru.\allowbreak AbsSlackFeasible}) over exact rationals \texttt{Kauru.Q} in \path{lean/KauruData.lean} (importing \texttt{Init} only, storing all 15,225 exact $10^{-9}$-scaled integer weights in a balanced binary search tree \texttt{kauruWeightTree} alongside \texttt{inCompATree} and \texttt{sol1ClusterTree}) and \path{lean/Kauru.lean}. Because for any fixed binary assignment $x$ the least feasible objective $t$ is the maximum of finitely many rational pair weights $d_{uv} \in \mathbb{Q}$ (and $0$), proving the exact lower bounds for all rational $t \in \mathbb{Q}$ immediately implies the identical bounds for all real $t \in \mathbb{R}$. Inside the Lean kernel, we verify $|A| = 48$, $|B| = 127$, all 6,096 cross-component comparisons below $T$ and below $U$, exhaustive enumeration of all 3,432 7-subsets of the 14 active vertices (confirming 3 crossing cliques, all containing vertex 60 with $|K \cap A| \in \{2,3,5\}$), Official Solution~1's feasibility across all 175 assignment equalities, 25 capacity inequalities, and 380,625 distinct pair inequalities (\texttt{kauru\_exact\_optimality}), the sharp forced crossing-cluster theorem and $11 \leftrightarrow 54$ swap sharpness witness (\texttt{kauru\_\allowbreak sharp\_\allowbreak forced\_\allowbreak cluster\_\allowbreak optimality}), the exact parametric optimization theorem in $d_{11,18}$ (\texttt{kauru\_\allowbreak parametric\_\allowbreak exact\_\allowbreak optimality}), and exact global optimality of $T(1 - 2e) - h$ under the explicit $(e, h)$ absolute-slack relaxation (\texttt{kauru\_\allowbreak abs\_\allowbreak slack\_\allowbreak exact\_\allowbreak optimality} and \texttt{kauru\_\allowbreak abs\_\allowbreak slack\_\allowbreak 1e6\_\allowbreak exact\_\allowbreak val}), together with \texttt{hyps\_inhabited} and six negative control theorems (\texttt{junkModel\_*}). Compilation locks \texttt{-DwarningAsError=true} and \texttt{-DautoImplicit=false} in \path{lean/lakefile.toml}. Across all 777 compiled constants (143 pinned theorems), compiled-environment \texttt{Lean.collectAxioms} confirms zero \texttt{sorry}, zero \texttt{Classical.choice}, and axioms contained in (and equal to) $\{\texttt{propext}, \texttt{Quot.sound}\}$. The proof is checked across four passes and three distinct kernel implementations: \texttt{lake --wfail build}, \texttt{lake env leanchecker --fresh}, \texttt{nanoda\_bin}, and \texttt{con-ron --verified}, with exporter-ID-invariant canonical Merkle-AST hashes (resolving inductive constructor names) and \texttt{env\_audit\_sha256} pinned in \path{lean/type_pins.json} and mandatory setup-file checks for \path{KauruData.setup.json} and \path{Kauru.setup.json}. Binary SHA-256 pins in \path{lean/tools.tsv} target Apple Silicon \texttt{arm64} Mach-O executables; adapting \texttt{tools.tsv} on other platforms requires generating a derived local manifest.
+
+\paragraph{Dual independent raw-MPS verifiers and tamper suite.}
+Two independent solver-free exact-$\mathbb{Q}$ verifiers---\path{verify/verify_gmp.cpp} (C++20 + GMP compiled both with \texttt{-ftrapv}, completing in about 4\,s on Apple M4 Max, and with fatal ASan+UBSan) and \path{verify/verify_py.py} (pure Python standard-library \texttt{fractions.Fraction}, zero \texttt{assert} statements)---independently parse all 761,450 raw MPS rows, execute both 14-vertex and full-175-vertex clique enumerations, audit Official Solutions~1 and 2 as well as the $11 \leftrightarrow 54$ swap sharpness witness (zero violation across all 761,450 rows), verify $U = 1426.3081154$ ($+2.023756\%$) and $S_2 = 1392.5761687$ (attained at $\{1, 146\}$), and enforce an identical closed declaration grammar over \path{lean/KauruData.lean} that authenticates every interpretation definition (\texttt{WTree.get}, \texttt{pairIdx}, \texttt{weightIntNat}, \texttt{inANat}, \texttt{sol1ClusterNat}), validates every \texttt{WTree} node and leaf domain structurally independent of reachability, and cross-checks all lookup values. An adversarial tamper suite (\path{audit/tamper.py}) exercises 402 negative rejection checks across 307 distinct mutations plus 4 positive controls covering raw MPS/SOL grammar, SHA-256 and pin-file uniqueness/schema/CLI rules, model weights, solution files, closed Lean-data semantics, strict UTF-8 validation, parenthesis nesting depth caps, \texttt{WTree} routing, unreachable-leaf domains, ASCII-only tokenization, multiline continuations, and comment stripping, Lean AST/renumbering invariance, setup, lakefile, and axiom rules, control bytes, recursive compiled-constant hygiene, and automated cross-artifact parity (validating strict mode enumeration, all 67 typed verifier receipt fields and model-count identities, all 8 Cayley-Menger fields, all 22 HiGHS baseline fields and full Solving report log lines, tamper receipts, all rows and columns of \path{data/*.tsv} including upstream URLs, \path{README.md} table headings/headers/rows, \path{paper/main.tex} table captions/headers/rows, exact verbatim captions, headers, consecutive rows, and page-boundary-aware post-table boundaries of extracted \path{paper/main.pdf} Tables~1--2 across both PDFKit and Poppler layouts, crossing-clique vertex sets and $A$-counts in TeX and PDF, and selected prose consistency tests) in both standard Python and \texttt{-O} (propagated to verifier, geometry, and parity child processes, alongside explicit \texttt{-O0}/\texttt{-O1}/\texttt{-O2} compiled-constant hygiene probes). The complete verification suite runs from a single cold command (\path{./verify_all.sh}, assuming installed prerequisites and a populated Tectonic~0.17.0 TeX cache).
+
+\paragraph{AI-assistance disclosure.}
+Large-language-model coding and proof-engineering assistants were used during problem scouting, Lean~4 tactic construction, verifier implementation, and manuscript drafting. All mathematical claims rest exclusively on machine-checked Lean~4 kernels, independent solver-free exact-$\mathbb{Q}$ verifiers, and reproducible cold replay scripts; no AI output is trusted without deterministic mechanical verification.
+
+{\raggedright
+\begin{thebibliography}{9}
+\bibitem{gleixner2021miplib}
+A.~Gleixner, G.~Hendel, G.~Gamrath, T.~Achterberg, M.~Bastubbe, T.~Berthold, P.~Christophel, K.~Jarck, T.~Koch, J.~Linderoth, M.~L{\"u}bbecke, H.~D.~Mittelmann, D.~Ozyurt, T.~K.~Ralphs, D.~Salvagnin, and Y.~Shinano,
+``MIPLIB~2017: data-driven compilation of the 6th mixed-integer programming library,''
+\emph{Mathematical Programming Computation}, vol.~13, no.~3, pp.~443--490, 2021,
+doi:\,\href{https://doi.org/10.1007/s12532-020-00194-3}{10.1007/s12532-020-00194-3}.
+
+\bibitem{aloise2018minimax}
+D.~Aloise and C.~Contardo,
+``A sampling-based exact algorithm for the solution of the minimax diameter clustering problem,''
+\emph{Journal of Global Optimization}, vol.~71, no.~3, pp.~613--630, 2018,
+doi:\,\href{https://doi.org/10.1007/s10898-018-0634-1}{10.1007/s10898-018-0634-1}.
+
+\bibitem{huang2026llm4mip}
+Y.~Huang, W.~Gao, D.~Ge, M.~Udell, and Y.~Ye,
+``How much can large language models help solve MIPs?''
+arXiv preprint \href{https://arxiv.org/abs/2611.38194}{arXiv:2611.38194}, 2026.
+
+\bibitem{llm4mip2026kauru}
+LLM4MIP Project,
+``Instance research record (\texttt{source.md}) and solver log summary (\texttt{result.json}, \texttt{copt\_source\_line}) for \texttt{neos-3634244-kauru},''
+\href{https://llm4mip.github.io/instances/details/neos-3634244-kauru/source.md}{llm4mip.github.io/instances/details/neos-3634244-kauru/source.md} and
+\href{https://llm4mip.github.io/instances/details/neos-3634244-kauru/result.json}{llm4mip.github.io/instances/details/neos-3634244-kauru/result.json}, 2026.
+
+\bibitem{bermudascope2026v38}
+BermudaScope-AI,
+``MIPLIB~2017 benchmark results, version 38 (\texttt{neos-3634244-kauru} details and \texttt{results(v38).csv}, line 103),''
+\href{https://bermudascope-ai.github.io/miplib-2017-results/v38/}{bermudascope-ai.github.io/miplib-2017-results/v38/} and
+\href{https://github.com/BermudaScope-AI/miplib-2017-results/blob/main/results/results(v38).csv}{github.com/BermudaScope-AI/miplib-2017-results}, 2026.
+
+\bibitem{dekker2026agenticglobalizer}
+J.~J.~Dekker, E.~Lam, P.~Le~Bodic, P.~J.~Stuckey, and A.~Z.~Zhong,
+``AgenticGlobalizer: LLM-assisted recovery of global constraints from MIP models,''
+arXiv preprint \href{https://arxiv.org/abs/2612.25630}{arXiv:2612.25630}, 2026.
+\end{thebibliography}
+}
+
+\end{document}

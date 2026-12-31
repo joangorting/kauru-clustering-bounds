@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this exact optimality certificate or Lean 4 proof, please cite it as below."
+title: "kauru-clustering-bounds: Machine-Verified Exact Global Optimality of MIPLIB 2017 Open Collection Instance neos-3634244-kauru"
+version: 1.0.0
+date-released: 2026-12-31
+license: MIT
+repository-code: "https://github.com/joangorting/kauru-clustering-bounds"
+url: "https://www.ainders.dk/en/experiments/math-lab/kauru-clustering-bounds"
+authors:
+  - family-names: Houlberg
+    given-names: Anders
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"

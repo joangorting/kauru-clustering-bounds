@@ -1,0 +1,11 @@
+name = "kauru_clustering_bounds"
+version = "1.0.0"
+defaultTargets = ["Kauru"]
+
+[[lean_lib]]
+name = "KauruData"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Kauru"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]

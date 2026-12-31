@@ -1,0 +1,4 @@
+source	objective_exact	objective_decimal	non_binary_vars	max_int_viol	max_row_viol	rounded_diam_exact	status
+MIPLIB_Sol_1	13980156859/10000000	1398.0156859	0	0	0	13980156859/10000000	exact_optimal
+MIPLIB_Sol_2	699007335259269/500000000000	1398.014670518538	6	7.262995250800e-07	3.333276439548e-09	13980156859/10000000	tolerance_artifact
+BermudaScope_v38_abs1e-6	6990064444343141/5000000000000	1398.0128888686282	NA	1.0e-06_each_end	1.0e-06	NA	abs_1e-6_slack_formula_T_1_minus_2e-6_minus_1e-6
